@@ -1,0 +1,68 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Source code files - always use LF
+*.cs text eol=lf
+*.csproj text eol=lf
+*.sln text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.xml text eol=lf
+*.config text eol=lf
+*.txt text eol=lf
+*.h text eol=lf
+*.cpp text eol=lf
+*.c text eol=lf
+*.hpp text eol=lf
+
+# Shell scripts - always use LF
+*.sh text eol=lf
+
+# Batch files - always use CRLF (Windows)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files - don't touch
+*.dll binary
+*.exe binary
+*.pdb binary
+*.so binary
+*.dylib binary
+*.a binary
+*.lib binary
+*.obj binary
+*.o binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.tar.gz binary
+*.7z binary
+*.rar binary
+
+# NuGet packages
+*.nupkg binary
+*.snupkg binary
+
+# Visual Studio files
+*.user text eol=lf
+*.suo binary
+*.userosscache binary
+*.sln.docstates binary
+
+# Rider files
+*.sln.iml text eol=lf
+
+# Build artifacts
+*.cache binary
+*.log text eol=lf
+
+# Keep line endings as-is for these (they may have mixed)
+*.patch text -text
+
