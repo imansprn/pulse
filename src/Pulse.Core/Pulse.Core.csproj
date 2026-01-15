@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Pulse.Abstractions\Pulse.Abstractions.csproj" />
-    <ProjectReference Include="..\Pulse.MT4Api\Pulse.MT4Api.csproj" />
+    <ProjectReference Include="..\Pulse.MT4Manager.Wrapper\Pulse.MT4Manager.Wrapper.csproj" />
   </ItemGroup>
 
   <ItemGroup>

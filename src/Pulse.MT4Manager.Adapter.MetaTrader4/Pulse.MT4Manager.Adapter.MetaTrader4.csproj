@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DefineConstants>WINDOWS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pulse.MT4Manager.Wrapper\Pulse.MT4Manager.Wrapper.csproj" />
+    <ProjectReference Include="..\Pulse.Abstractions\Pulse.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="8.0.0" />
+  </ItemGroup>
+
+  <!-- Reference to MetaTrader4.Manager.Wrapper Contracts and ClrWrapper -->
+  <!-- 
+    IMPORTANT: This adapter depends on MetaTrader4.Manager.Wrapper to implement the wrapper interfaces.
+    To make this dependency removable:
+    1. Copy the required DLLs to a local 'libs' folder in this project
+    2. Or use NuGet package if MetaTrader4.Manager.Wrapper is published
+    3. Or set MT4WrapperPath environment variable to point to the wrapper location
+    
+    The adapter can be removed/replaced without affecting the wrapper project (Pulse.MT4Manager.Wrapper).
+  -->
+  
+  <!-- Option 1: Use local libs folder (preferred - makes dependency self-contained) -->
+  <ItemGroup>
+    <Reference Include="MetaTrader4.Manager.Contracts" Condition="Exists('libs\MetaTrader4.Manager.Contracts.dll')">
+      <HintPath>libs\MetaTrader4.Manager.Contracts.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="MetaTrader4.Manager.ClrWrapper" Condition="Exists('libs\MetaTrader4.Manager.ClrWrapper.dll')">
+      <HintPath>libs\MetaTrader4.Manager.ClrWrapper.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+  </ItemGroup>
+  
+  <!-- Option 2: Fallback to external path (if libs folder doesn't exist) -->
+  <ItemGroup Condition="!Exists('libs\MetaTrader4.Manager.Contracts.dll')">
+    <Reference Include="MetaTrader4.Manager.Contracts" Condition="'$(MT4WrapperPath)' != '' AND Exists('$(MT4WrapperPath)\src\MetaTrader4.Manager.Contracts\bin\x86\Release\MetaTrader4.Manager.Contracts.dll')">
+      <HintPath>$(MT4WrapperPath)\src\MetaTrader4.Manager.Contracts\bin\x86\Release\MetaTrader4.Manager.Contracts.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="MetaTrader4.Manager.ClrWrapper" Condition="'$(MT4WrapperPath)' != '' AND Exists('$(MT4WrapperPath)\src\MetaTrader4.Manager.ClrWrapper\bin\x86\Release\MetaTrader4.Manager.ClrWrapper.dll')">
+      <HintPath>$(MT4WrapperPath)\src\MetaTrader4.Manager.ClrWrapper\bin\x86\Release\MetaTrader4.Manager.ClrWrapper.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+  </ItemGroup>
+  
+  <!-- Option 3: Fallback to relative path (for development) -->
+  <ItemGroup Condition="!Exists('libs\MetaTrader4.Manager.Contracts.dll') AND '$(MT4WrapperPath)' == ''">
+    <Reference Include="MetaTrader4.Manager.Contracts" Condition="Exists('..\..\MetaTrader4.Manager.Wrapper\src\MetaTrader4.Manager.Contracts\bin\x86\Release\MetaTrader4.Manager.Contracts.dll')">
+      <HintPath>..\..\MetaTrader4.Manager.Wrapper\src\MetaTrader4.Manager.Contracts\bin\x86\Release\MetaTrader4.Manager.Contracts.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="MetaTrader4.Manager.ClrWrapper" Condition="Exists('..\..\MetaTrader4.Manager.Wrapper\src\MetaTrader4.Manager.ClrWrapper\bin\x86\Release\MetaTrader4.Manager.ClrWrapper.dll')">
+      <HintPath>..\..\MetaTrader4.Manager.Wrapper\src\MetaTrader4.Manager.ClrWrapper\bin\x86\Release\MetaTrader4.Manager.ClrWrapper.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+  </ItemGroup>
+  
+  <!-- Copy MT4 native DLLs to output directory -->
+  <ItemGroup>
+    <!-- Try local libs folder first -->
+    <None Include="libs\mtmanapi64.dll" Condition="Exists('libs\mtmanapi64.dll')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- Fallback to external path -->
+    <None Include="$(MT4WrapperPath)\Libraries\mtmanapi\mtmanapi64.dll" Condition="'$(MT4WrapperPath)' != '' AND Exists('$(MT4WrapperPath)\Libraries\mtmanapi\mtmanapi64.dll')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- Fallback to relative path -->
+    <None Include="..\..\MetaTrader4.Manager.Wrapper\Libraries\mtmanapi\mtmanapi64.dll" Condition="!Exists('libs\mtmanapi64.dll') AND '$(MT4WrapperPath)' == '' AND Exists('..\..\MetaTrader4.Manager.Wrapper\Libraries\mtmanapi\mtmanapi64.dll')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

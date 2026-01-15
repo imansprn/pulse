@@ -1,4 +1,3 @@
-#if WINDOWS
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -79,5 +78,4 @@ namespace Pulse.Core.Health
         }
     }
 }
-#endif
 

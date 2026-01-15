@@ -4,7 +4,10 @@ namespace Pulse.MT4Api
 {
     /// <summary>
     /// Interface for receiving MT4 pump events
+    /// NOTE: This is kept only for MT4ManagerMock compatibility.
+    /// New code should use Pulse.MT4Manager.Wrapper.Contracts.IMT4PumpReceiver instead.
     /// </summary>
+    [Obsolete("Use Pulse.MT4Manager.Wrapper.Contracts.IMT4PumpReceiver instead. This interface is kept only for MT4ManagerMock compatibility.")]
     public interface IPumpReceiver
     {
         /// <summary>
@@ -17,4 +20,3 @@ namespace Pulse.MT4Api
         void OnPump(int code, int typ, IntPtr data, IntPtr param);
     }
 }
-

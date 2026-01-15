@@ -8,8 +8,7 @@ Thank you for your interest in contributing to Pulse! This document provides gui
 
 - .NET 8 SDK
 - Git
-- Windows (for production testing with native MT4 DLL)
-- Mac/Linux (for development using mock implementation)
+- Windows
 
 ### Development Setup
 
@@ -55,19 +54,13 @@ Thank you for your interest in contributing to Pulse! This document provides gui
 - **Pulse.Core**: Core business logic, MT4 connection management, pump event processing
 - **Pulse.Services**: Business services implementing service interfaces
 - **Pulse.MT4Api**: P/Invoke layer for native MT4 Manager API
-- **Pulse.MT4Api.Mock**: Mock implementation for cross-platform development
+- **Pulse.MT4Api.Mock**: Mock implementation for testing
 - **Pulse.Api**: Web API layer
-
-### Cross-Platform Development
-
-- On **Windows**: Uses native `MT4ManagerAPI.dll` for full MT4 integration
-- On **Mac/Linux**: Uses `MT4ManagerMock` for development and testing
 
 ### Testing
 
 - Write unit tests for new features
 - Ensure all tests pass before submitting a pull request
-- Test on both Windows (native) and Mac/Linux (mock) when possible
 - Use descriptive test names that explain what is being tested
 
 ### Error Handling

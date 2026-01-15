@@ -12,6 +12,8 @@
     <ProjectReference Include="..\Pulse.MT4Api\Pulse.MT4Api.csproj" />
     <ProjectReference Include="..\Pulse.MT4Api.Mock\Pulse.MT4Api.Mock.csproj" />
     <ProjectReference Include="..\Pulse.Services\Pulse.Services.csproj" />
+    <ProjectReference Include="..\Pulse.MT4Manager.Wrapper\Pulse.MT4Manager.Wrapper.csproj" />
+    <ProjectReference Include="..\Pulse.MT4Manager.Adapter.MetaTrader4\Pulse.MT4Manager.Adapter.MetaTrader4.csproj" />
   </ItemGroup>
 
   <ItemGroup>

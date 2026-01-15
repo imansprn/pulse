@@ -15,11 +15,7 @@ namespace Pulse.Services
     public class QuoteService : IQuoteService, IDisposable
     {
         private readonly IQuoteRepository _quoteRepository;
-#if WINDOWS
         private readonly Pulse.Core.MarketManager? _marketManager;
-#else
-        private readonly object? _marketManager;
-#endif
         private readonly ILogger<QuoteService> _logger;
         private readonly ISocketIOService? _socketService;
         
@@ -33,7 +29,6 @@ namespace Pulse.Services
             _socketService = socketService;
         }
         
-#if WINDOWS
         public QuoteService(
             IQuoteRepository quoteRepository,
             Pulse.Core.MarketManager marketManager,
@@ -46,7 +41,6 @@ namespace Pulse.Services
             // Subscribe to quote updates from MarketManager
             _marketManager.OnQuoteUpdated += HandleQuoteUpdated;
         }
-#endif
         
         public async Task PumpAsync(string correlationId)
         {
@@ -199,12 +193,10 @@ namespace Pulse.Services
         public void Dispose()
         {
             // Unsubscribe from events to prevent memory leaks
-#if WINDOWS
             if (_marketManager != null)
             {
-                ((Pulse.Core.MarketManager)_marketManager).OnQuoteUpdated -= HandleQuoteUpdated;
+                _marketManager.OnQuoteUpdated -= HandleQuoteUpdated;
             }
-#endif
         }
     }
 }

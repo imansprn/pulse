@@ -1,15 +1,15 @@
 using System;
-using System.Runtime.InteropServices;
 using Pulse.Core;
 using Pulse.Core.Configuration;
 using Pulse.Core.Health;
 using Pulse.Core.Repositories;
 using Pulse.Core.Telemetry;
-using Pulse.MT4Api;
 using Pulse.Services;
 using Pulse.Abstractions.Configuration;
 using Pulse.Abstractions.Contracts.Data;
 using Pulse.Abstractions.Contracts.Services;
+using Pulse.MT4Manager.Wrapper.Extensions;
+using Pulse.MT4Manager.Adapter.MetaTrader4.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -84,65 +84,58 @@ builder.Services.AddOptions<PumpingConfig>()
         return true;
     }, "Pumping configuration is invalid");
 
+// Register MT4 Manager Wrapper and Adapter
+// Register wrapper (contracts and configuration)
+builder.Services.AddMT4ManagerWrapper(options =>
+{
+    options.ConnectionPoolSize = mt4Config.GetValue<int>("Connection:MaxConnections", 3);
+    options.ConnectionTimeout = TimeSpan.FromSeconds(mt4Config.GetValue<int>("Connection:ConnectionTimeout", 30));
+    options.HealthCheckInterval = TimeSpan.FromSeconds(mt4Config.GetValue<int>("Connection:HealthCheckInterval", 10));
+});
+
+// Register adapter (implementations)
+builder.Services.AddMetaTrader4Adapter();
+
+// Initialize connection pool with connection parameters
+builder.Services.AddSingleton<Pulse.MT4Manager.Adapter.MetaTrader4.ConnectionPool.MT4ConnectionPool>(sp =>
+{
+    var logger = sp.GetRequiredService<ILogger<Pulse.MT4Manager.Adapter.MetaTrader4.ConnectionPool.MT4ConnectionPool>>();
+    var options = sp.GetService<Microsoft.Extensions.Options.IOptions<Pulse.MT4Manager.Wrapper.Configuration.MT4WrapperOptions>>();
+    var pool = new Pulse.MT4Manager.Adapter.MetaTrader4.ConnectionPool.MT4ConnectionPool(logger, options);
+    
+    // Initialize pool asynchronously - this will be done in a hosted service
+    var serverAddr = builder.Configuration["Metatrader:Host"] ?? throw new InvalidOperationException("Metatrader:Host not configured");
+    var account = builder.Configuration.GetValue<int>("Metatrader:Account");
+    var password = builder.Configuration["Metatrader:Password"] ?? throw new InvalidOperationException("Metatrader:Password not configured");
+    
+    // Note: Pool initialization will be done in MarketManagerHostedService
+    return pool;
+});
+
 // Register core services
-#if WINDOWS
-builder.Services.AddSingleton<IQuoteRepository, NullQuoteRepository>();
-#else
-builder.Services.AddSingleton<IQuoteRepository, NullQuoteRepository>();
-#endif
-
-#if WINDOWS
-if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-{
-    builder.Services.AddSingleton<MT4ConnectionPool>();
-    builder.Services.AddSingleton<Pulse.Core.MarketManager>();
-    builder.Services.AddSingleton<IQuoteRepository, QuoteRepository>();
-}
-else
-{
-    Log.Warning("Running on non-Windows platform. MarketManager will not be available.");
-}
-#else
-Log.Warning("WINDOWS symbol not defined. MarketManager will not be available.");
-#endif
-
-builder.Services.AddSingleton<IPumpReceiver, PumpEventReceiver>();
 builder.Services.AddSingleton<IHealthCheckRegistry, Pulse.Core.Health.HealthCheckRegistry>();
 
 // Register repositories
-#if WINDOWS
-if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+builder.Services.AddSingleton<IQuoteRepository, QuoteRepository>();
+builder.Services.AddSingleton<ITradeRepository>(sp =>
 {
-    builder.Services.AddSingleton<ITradeRepository>(sp =>
-    {
-        var marketManager = sp.GetRequiredService<Pulse.Core.MarketManager>();
-        var logger = sp.GetRequiredService<ILogger<TradeRepository>>();
-        return new TradeRepository(marketManager, logger);
-    });
-}
-else
-{
-    builder.Services.AddSingleton<ITradeRepository, NullTradeRepository>();
-}
-#else
-builder.Services.AddSingleton<Pulse.Abstractions.Contracts.Data.ITradeRepository, Pulse.Core.Repositories.NullTradeRepository>();
-#endif
+    var marketManager = sp.GetRequiredService<Pulse.Core.MarketManager>();
+    var logger = sp.GetRequiredService<ILogger<TradeRepository>>();
+    return new TradeRepository(marketManager, logger);
+});
+
+// Register MarketManager
+builder.Services.AddSingleton<Pulse.Core.MarketManager>();
 
 // Register business services
-#if WINDOWS
 builder.Services.AddScoped<IQuoteService>(sp =>
 {
     var logger = sp.GetRequiredService<ILogger<QuoteService>>();
     var quoteRepository = sp.GetRequiredService<IQuoteRepository>();
-    var marketManager = sp.GetService<Pulse.Core.MarketManager>();
+    var marketManager = sp.GetRequiredService<Pulse.Core.MarketManager>();
     var socketService = sp.GetService<ISocketIOService>();
-    return marketManager != null 
-        ? new QuoteService(quoteRepository, marketManager, logger, socketService)
-        : new QuoteService(quoteRepository, logger, socketService);
+    return new QuoteService(quoteRepository, marketManager, logger, socketService);
 });
-#else
-builder.Services.AddScoped<IQuoteService, QuoteService>();
-#endif
 builder.Services.AddScoped<ITradeService, TradeService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IAccountProfitService, AccountProfitService>();
@@ -153,21 +146,18 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 // Register hosted services
-#if WINDOWS
-if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+builder.Services.AddHostedService<MarketManagerHostedService>(sp =>
 {
-    builder.Services.AddHostedService<MarketManagerHostedService>();
-}
-#endif
-builder.Services.AddHostedService<PumpEventReceiverHostedService>();
+    var marketManager = sp.GetRequiredService<Pulse.Core.MarketManager>();
+    var logger = sp.GetRequiredService<ILogger<MarketManagerHostedService>>();
+    var config = sp.GetRequiredService<IConfiguration>();
+    var pool = sp.GetService<Pulse.MT4Manager.Adapter.MetaTrader4.ConnectionPool.MT4ConnectionPool>();
+    return new MarketManagerHostedService(marketManager, logger, config, pool);
+});
 
 // Add health checks
-#if WINDOWS
 builder.Services.AddHealthChecks()
     .AddCheck<Pulse.Core.Health.MT4HealthCheck>("mt4_connection");
-#else
-builder.Services.AddHealthChecks();
-#endif
 
 var app = builder.Build();
 
@@ -186,10 +176,6 @@ app.MapHealthChecks("/health");
 // Add Prometheus scraping endpoint
 app.MapPrometheusScrapingEndpoint();
 
-// Initialize PumpReceiverBridge logger
-var loggerFactory = app.Services.GetRequiredService<ILoggerFactory>();
-PumpReceiverBridge.Initialize(
-    loggerFactory.CreateLogger<PumpReceiverBridge>());
 
 try
 {

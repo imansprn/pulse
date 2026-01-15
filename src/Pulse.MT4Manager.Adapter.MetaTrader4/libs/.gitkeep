@@ -1,0 +1,12 @@
+# This folder should contain:
+# - P23.MetaTrader4.Manager.Contracts.dll
+# - P23.MetaTrader4.Manager.ClrWrapper.dll
+# - mtmanapi64.dll
+#
+# Copy these files from MetaTrader4.Manager.Wrapper after building it.
+# This makes the adapter project independent of the wrapper source location.
+#
+# To remove the dependency on MetaTrader4.Manager.Wrapper:
+# 1. Delete this adapter project
+# 2. Create a new adapter using a different implementation
+# 3. The wrapper project (Pulse.MT4Manager.Wrapper) remains unchanged

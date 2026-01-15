@@ -18,7 +18,6 @@ Pulse bridges MT4 Server → MT4ManagerAPI.dll (native) → C# P/Invoke layer �
 - **Rate Limiting**: Protects MT4 server from overload
 - **Backpressure Management**: Uses `Channel<T>` for non-blocking event queuing
 - **Observability**: OpenTelemetry, structured logging, Prometheus metrics
-- **Cross-Platform**: Mock implementation for Mac/Linux development
 
 ## Architecture
 
@@ -29,8 +28,8 @@ MT4 Server → MT4ManagerAPI.dll → P/Invoke Layer → MarketManager → PumpEv
 ## Prerequisites
 
 - .NET 8 SDK
-- Windows (for production with native MT4 DLL)
-- MT4ManagerAPI.dll (Windows only)
+- Windows
+- MT4ManagerAPI.dll
 
 ## Quick Start
 
@@ -53,13 +52,7 @@ See `appsettings.json` for configuration options. Key settings:
 
 ## Development
 
-### Mac/Linux Development
-
-The system includes a mock implementation (`MT4ManagerMock`) that simulates MT4 pump events, allowing development on non-Windows platforms.
-
-### Windows Production
-
-On Windows, the system uses the native `MT4ManagerAPI.dll` for full MT4 integration.
+The system uses the native `MT4ManagerAPI.dll` for MT4 integration. Development and production both require Windows.
 
 ## Testing
 
